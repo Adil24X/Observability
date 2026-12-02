@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t observability-demo .
+
+      - name: Run container
+        run: docker run -d -p 8000:8000 --name demo observability-demo
+
+      - name: Smoke test /health and /metrics
+        run: |
+          sleep 5
+          curl --fail http://localhost:8000/health
+          curl --fail http://localhost:8000/metrics | head -n 5
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs demo
